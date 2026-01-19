@@ -28,17 +28,17 @@
       "@config/*": [
         "src/config/*"
       ],
-      "@shared/*": [
-        "src/shared/*"
-      ],
       "@contexts/*": [
         "src/contexts/*"
       ],
-      "@contexts-auth/*": [
-        "src/contexts/auth/*"
+      "@shared/*": [
+        "src/contexts/shared/*"
       ],
-      "@contexts-user/*": [
-        "src/contexts/user/*"
+      "@iam/*": [
+        "src/contexts/iam/*"
+      ],
+      "@inventory/*": [
+        "src/contexts/inventory/*"
       ],
     }
   }
