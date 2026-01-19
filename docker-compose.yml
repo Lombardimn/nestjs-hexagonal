@@ -1,0 +1,123 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: DockerFile.pnpm
+      target: development
+    container_name: smartpos
+    ports:
+      - "${SERVER_PORT:-3000}:${SERVER_PORT:-3000}"
+      - "9229:9229" # Puerto para debugging
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: development
+      # Database
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_USER: ${DATABASE_USER}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      DATABASE_NAME: ${DATABASE_NAME}
+      # Redis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      # Server
+      SERVER_PORT: ${SERVER_PORT:-3000}
+      API_PREFIX: ${API_PREFIX:-api/v1}
+      # JWT Tokens
+      TOKEN_ACCESS_KEY: ${TOKEN_ACCESS_KEY}
+      TOKEN_ACCESS_EXPIRATION: ${TOKEN_ACCESS_EXPIRATION:-15m}
+      TOKEN_REFRESH_KEY: ${TOKEN_REFRESH_KEY}
+      TOKEN_REFRESH_EXPIRATION: ${TOKEN_REFRESH_EXPIRATION:-7d}
+      # AES Encryption
+      AES_ENCRYPTION_KEY: ${AES_ENCRYPTION_KEY}
+      AES_ENCRYPTION_IV: ${AES_ENCRYPTION_IV}
+      # Hot reload en Docker
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: 300
+      WATCHPACK_POLLING: "true"
+      WATCHPACK_POLLING_INTERVAL: 300 #no es necesario pero por si acaso
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    command: >
+      sh -c "pnpm run start:dev"
+    volumes:
+      # Montar directorios específicos
+      - ./src:/app/src:delegated
+      - ./test:/app/test:delegated
+      - ./package.json:/app/package.json:ro
+      - ./pnpm-lock.yaml:/app/pnpm-lock.yaml:ro
+      - ./tsconfig.json:/app/tsconfig.json:ro
+      - ./tsconfig.build.json:/app/tsconfig. build.json:ro
+      - ./nest-cli.json:/app/nest-cli.json:ro
+      # Volúmenes nombrados para persistencia
+      - node_modules:/app/node_modules
+    healthcheck:
+      test:
+        ["CMD", "curl", "-f", "http://localhost:${SERVER_PORT:-3000}/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - smartpos_network
+
+  db:
+    image: postgres:16-alpine
+    container_name: smartpos_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${DATABASE_USER}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+      POSTGRES_DB: ${DATABASE_NAME}
+      # POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
+      # TZ: UTC
+      # PGTZ: UTC
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C --auth-host=md5 --auth-local=md5"
+      TZ: America/Argentina/Buenos_Aires
+      PGTZ: America/Argentina/Buenos_Aires
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Script de inicialización (opcional)
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER} -d ${DATABASE_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - smartpos_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: smartpos_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - smartpos_network
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+  node_modules:
+
+networks:
+  smartpos_network:
+    driver: bridge

@@ -3,6 +3,10 @@
 /node_modules
 /build
 
+# Database
+/postgres_data
+/redis_data
+
 # Logs
 logs
 *.log
@@ -29,6 +33,7 @@ lerna-debug.log*
 *.sublime-workspace
 
 # IDE - VSCode
+.vscode
 .vscode/*
 !.vscode/settings.json
 !.vscode/tasks.json

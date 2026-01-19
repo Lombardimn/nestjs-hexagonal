@@ -5,7 +5,7 @@ export interface AESConfig {
 
 export default () => ({
   aes: {
-    key: process.env.AES_KEY,
-    iv: process.env.AES_IV,
+    key: process.env.AES_ENCRYPTION_KEY,
+    iv: process.env.AES_ENCRYPTION_IV,
   },
 });
